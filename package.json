@@ -1,0 +1,53 @@
+{
+  "name": "island-dev-launcher",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Standalone Windows workspace, diagnostics and scenario launcher for Island",
+  "repository": { "type": "git", "url": "git+https://github.com/YileiHu/island-launcher.git" },
+  "homepage": "https://github.com/YileiHu/island-launcher",
+  "bugs": { "url": "https://github.com/YileiHu/island-launcher/issues" },
+  "type": "module",
+  "main": "launcher/main.mjs",
+  "scripts": {
+    "verify": "node scripts/verify.mjs",
+    "start": "node server.mjs",
+    "start:open": "node server.mjs --open",
+    "start:electron": "electron .",
+    "build:launcher": "npm run verify && electron-builder --win --publish never && npm run verify -- --package"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "electron": "^43.1.0",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "com.island.launcher",
+    "productName": "Island Launcher",
+    "artifactName": "IslandLauncher-Setup-${version}.${ext}",
+    "directories": {
+      "output": "release/${version}"
+    },
+    "electronDist": "node_modules/electron/dist",
+    "files": [
+      "server.mjs",
+      "src/**/*",
+      "generator/**/*",
+      "public/**/*",
+      "launcher/**/*",
+      "package.json"
+    ],
+    "asar": false,
+    "win": {
+      "icon": "public/icon.ico",
+      "executableName": "IslandLauncher",
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Island Launcher"
+    }
+  }
+}

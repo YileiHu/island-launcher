@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Island Launcher</title>
+<link rel="icon" type="image/png" href="/island-icon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img class="app-icon" src="/island-icon.png" alt="">
+    <h1>Island Launcher</h1>
+    <span id="gitInfo" class="muted small"></span>
+    <span class="version-tag" id="version"></span>
+  </div>
+  <div class="top-meta">
+    <form id="showcaseForm" method="post" action="/api/showcase" target="_blank" rel="noopener">
+      <button class="path-chip" id="showcaseBtn" type="submit" title="打开 Island 控件预览">Showcase ↗</button>
+    </form>
+    <button class="path-chip" id="repoPath" title="打开 Island 仓库"></button>
+    <button class="path-chip" id="dataHome" title="打开数据目录"></button>
+    <button class="path-chip settings-trigger" id="settingsBtn">本机路径</button>
+    <button class="path-chip quit-chip" id="shutdownBtn" title="退出启动器">退出启动器</button>
+  </div>
+</header>
+
+<section id="setup" hidden aria-labelledby="setupTitle">
+  <form id="locations" class="card">
+    <div class="ws-title">
+      <img class="app-icon" src="/island-icon.png" alt="">
+      <h2 id="setupTitle">本机路径</h2>
+    </div>
+    <p class="muted" id="setupIntro"></p>
+    <div id="locationFields"></div>
+    <p id="setupStatus" role="alert" class="warning"></p>
+    <div class="ws-actions">
+      <span class="muted small">仅保存到本机，不搬移数据</span>
+      <span class="spacer"></span>
+      <button type="button" id="settingsCancel" class="btn ghost">取消</button>
+      <button type="submit" class="btn primary" id="settingsSave">保存并进入工作台</button>
+    </div>
+    <p id="settingsFile" class="muted small mono"></p>
+  </form>
+</section>
+<main class="layout" hidden>
+  <aside class="sidebar">
+    <div class="sidebar-head"><span>工作区</span><span id="wsCount" class="muted small"></span></div>
+    <div id="wsList" class="ws-list"></div>
+    <button id="addWsBtn" class="btn ghost block">新建工作区</button>
+    <button id="toolsBtn" class="btn block">检查与构建</button>
+    <div id="projectInfo" class="hint"></div>
+  </aside>
+
+  <section class="content">
+    <div id="alert" class="card hidden" role="alert"></div>
+    <div class="card ws-header" id="wsHeader"></div>
+    <details class="card" id="checks">
+      <summary id="checkSummary">启动自检</summary>
+      <div class="card-head"><h2>当前环境</h2><button class="btn ghost small" id="refreshBtn">重新检查</button></div>
+      <ul id="preflightList" class="check-list"></ul>
+    </details>
+    <section class="card actions-card hidden" id="tools">
+      <div class="card-head"><h2>检查与构建</h2><button id="closeTools" class="btn ghost small">返回工作区</button></div>
+      <div id="actions"></div>
+    </section>
+    <section class="card deck">
+      <nav id="tabs" aria-label="工作区工具"></nav>
+      <section id="tests" hidden></section>
+      <section id="scenes" hidden></section>
+      <section id="diagnosis" hidden></section>
+      <section id="logs" class="log-card">
+        <div class="log-head">
+          <select id="runSelect" class="select" aria-label="运行记录"></select>
+          <span id="runStatus" class="status-pill"></span>
+          <button id="stopRunBtn" class="btn danger small hidden">停止任务</button>
+          <button id="historyBtn" class="btn ghost small">全部历史</button>
+        </div>
+        <pre id="logView" class="log-view"></pre>
+      </section>
+    </section>
+  </section>
+</main>
+
+<div id="modal" class="modal-backdrop hidden">
+  <form id="addWsForm" class="modal">
+    <h2 id="bindingTitle">新建工作区</h2>
+    <p id="bindingHint" class="muted small"></p>
+    <div id="devBinding" hidden><button type="button" id="useDev" class="btn ghost small">填入本机 island-dev 的路径</button></div>
+    <label id="nameField">名称
+      <input id="fName" name="name" class="input" placeholder="例如：编辑器测试" required>
+    </label>
+    <div id="bindingPaths"></div>
+    <label id="descField">说明（可选）
+      <input id="fDesc" name="description" class="input" placeholder="这个数据根用来验证什么">
+    </label>
+    <div class="modal-actions">
+      <button type="button" class="btn ghost" id="cancelAdd">取消</button>
+      <button type="submit" id="saveWs" class="btn primary">创建</button>
+    </div>
+  </form>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="/workbench.js"></script>
+<script src="/reviews.js"></script>
+<script src="/settings.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
