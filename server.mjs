@@ -103,6 +103,8 @@ const STATIC_FILES = {
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
   "/style.css": ["style.css", "text/css; charset=utf-8"],
   "/island-icon.png": ["island-icon.png", "image/png"],
+  "/lighthouse.jpg": ["lighthouse.jpg", "image/jpeg"],
+  "/icons.svg": ["icons.svg", "image/svg+xml"],
 };
 
 function sendJson(res, status, payload) {

@@ -12,27 +12,46 @@
   <div class="brand">
     <img class="app-icon" src="/island-icon.png" alt="">
     <h1>Island Launcher</h1>
-    <span id="gitInfo" class="muted small"></span>
     <span class="version-tag" id="version"></span>
+    <span class="branch muted small" hidden>
+      <svg class="icon" aria-hidden="true"><use href="/icons.svg#branch"/></svg>
+      <span id="gitInfo"></span>
+    </span>
   </div>
   <div class="top-meta">
     <form id="showcaseForm" method="post" action="/api/showcase" target="_blank" rel="noopener">
-      <button class="path-chip" id="showcaseBtn" type="submit" title="打开 Island 控件预览">Showcase ↗</button>
+      <button class="path-chip" id="showcaseBtn" type="submit" title="打开 Island 控件预览">
+        <svg class="icon" aria-hidden="true"><use href="/icons.svg#external"/></svg>
+        <span id="showcaseLabel">Showcase</span>
+      </button>
     </form>
-    <button class="path-chip" id="repoPath" title="打开 Island 仓库"></button>
-    <button class="path-chip" id="dataHome" title="打开数据目录"></button>
-    <button class="path-chip settings-trigger" id="settingsBtn">本机路径</button>
-    <button class="path-chip quit-chip" id="shutdownBtn" title="退出启动器">退出启动器</button>
+    <button class="path-chip directory" id="repoPath" hidden>
+      <svg class="icon" aria-hidden="true"><use href="/icons.svg#folder"/></svg>
+      <span id="repoLabel"></span>
+    </button>
+    <button class="path-chip directory" id="dataHome" hidden>
+      <svg class="icon" aria-hidden="true"><use href="/icons.svg#database"/></svg>
+      <span id="dataLabel"></span>
+    </button>
+    <button class="path-chip" id="settingsBtn">
+      <svg class="icon" aria-hidden="true"><use href="/icons.svg#settings"/></svg>本机路径
+    </button>
+    <button class="path-chip quit-chip" id="shutdownBtn" title="退出启动器" aria-label="退出启动器">
+      <svg class="icon" aria-hidden="true"><use href="/icons.svg#power"/></svg>
+      <span>退出启动器</span>
+    </button>
   </div>
 </header>
 
 <section id="setup" hidden aria-labelledby="setupTitle">
   <form id="locations" class="card">
-    <div class="ws-title">
-      <img class="app-icon" src="/island-icon.png" alt="">
-      <h2 id="setupTitle">本机路径</h2>
-    </div>
-    <p class="muted" id="setupIntro"></p>
+    <header class="vista setup-head">
+      <div class="ws-title">
+        <img class="app-icon" src="/island-icon.png" alt="">
+        <h2 id="setupTitle">本机路径</h2>
+      </div>
+      <p class="ws-desc" id="setupIntro"></p>
+    </header>
     <div id="locationFields"></div>
     <p id="setupStatus" role="alert" class="warning"></p>
     <div class="ws-actions">
@@ -48,8 +67,12 @@
   <aside class="sidebar">
     <div class="sidebar-head"><span>工作区</span><span id="wsCount" class="muted small"></span></div>
     <div id="wsList" class="ws-list"></div>
-    <button id="addWsBtn" class="btn ghost block">新建工作区</button>
-    <button id="toolsBtn" class="btn block">检查与构建</button>
+    <button id="addWsBtn" class="btn ghost">
+      <svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"/></svg>新建工作区
+    </button>
+    <button id="toolsBtn" class="btn">
+      <svg class="icon" aria-hidden="true"><use href="/icons.svg#tools"/></svg>检查与构建
+    </button>
     <div id="projectInfo" class="hint"></div>
   </aside>
 
@@ -57,7 +80,12 @@
     <div id="alert" class="card hidden" role="alert"></div>
     <div class="card ws-header" id="wsHeader"></div>
     <details class="card" id="checks">
-      <summary id="checkSummary">启动自检</summary>
+      <summary id="checkSummary">
+        <svg class="icon" aria-hidden="true"><use href="/icons.svg#activity"/></svg>
+        启动自检
+        <span id="checkStatus"></span>
+        <span id="buildSource" class="muted small"></span>
+      </summary>
       <div class="card-head"><h2>当前环境</h2><button class="btn ghost small" id="refreshBtn">重新检查</button></div>
       <ul id="preflightList" class="check-list"></ul>
     </details>
@@ -75,9 +103,17 @@
           <select id="runSelect" class="select" aria-label="运行记录"></select>
           <span id="runStatus" class="status-pill"></span>
           <button id="stopRunBtn" class="btn danger small hidden">停止任务</button>
-          <button id="historyBtn" class="btn ghost small">全部历史</button>
+          <button id="historyBtn" class="btn ghost small">
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#history"/></svg>
+            <span id="historyLabel">全部历史</span>
+          </button>
         </div>
-        <pre id="logView" class="log-view"></pre>
+        <div id="emptyLogs" class="empty-state">
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#terminal"/></svg>
+          <strong>暂无运行日志</strong>
+          <span>启动实例或执行任务后，输出会显示在这里。</span>
+        </div>
+        <pre id="logView" class="log-view" tabindex="0" aria-label="运行日志" hidden></pre>
       </section>
     </section>
   </section>
@@ -102,7 +138,7 @@
   </form>
 </div>
 
-<div id="toast" class="toast hidden"></div>
+<div id="toast" class="toast hidden" role="status"></div>
 <script src="/workbench.js"></script>
 <script src="/reviews.js"></script>
 <script src="/settings.js"></script>

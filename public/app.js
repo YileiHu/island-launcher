@@ -55,9 +55,16 @@ function runStatusText(run) {
 function renderPreflight() {
   const pre = view.data.preflight;
   const items = pre?.items || [];
-  $("#checkSummary").textContent="启动自检 · "+(items.some(i=>i.level==="error")?"有异常":"环境可用")+" · "+(view.data.built.reason||view.data.built.source);
+  const errors = items.filter(i=>i.level==="error").length;
+  const warnings = items.filter(i=>i.level==="warn").length;
+  const status = $("#checkStatus");
+  status.className = errors ? "bad" : warnings ? "warn" : items.length ? "ok" : "muted";
+  status.textContent = [errors && errors+" 项异常", warnings && warnings+" 项提示"].filter(Boolean).join(" · ")
+    || (items.length ? "全部通过" : "暂无检查项");
+  const source = $("#buildSource");
+  source.textContent = source.title = view.data.built.reason || view.data.built.source;
   patch($("#preflightList"),items.map(item => {
-    const mark = item.ok ? "✓" : item.level === "warn" ? "!" : "×";
+    const mark = item.level === "warn" ? "!" : item.ok ? "✓" : "×";
     return `<li>
       <span class="check-mark ${esc(item.level)}">${mark}</span>
       <span class="check-text">
@@ -67,14 +74,16 @@ function renderPreflight() {
     </li>`;
   }).join("") || `<li class="check-detail">暂无检查项</li>`);
   const git = pre?.git;
-  $("#gitInfo").textContent = git?.repo ? `${git.branch.split("...")[0]}${git.dirty ? ` · ${git.dirty} 个改动` : " · 干净"}` : "";
+  const gitInfo = $("#gitInfo");
+  gitInfo.textContent = gitInfo.title = git?.repo ? `${git.branch.split("...")[0]}${git.dirty ? ` · ${git.dirty} 个改动` : " · 干净"}` : "";
+  $(".branch").hidden = !git?.repo;
 }
 
 function renderActions() {
   const active = view.data.activeAction;
   const groups = view.data.actions || [];
   patch($("#actions"),groups.map(group => `
-    <div class="action-group" style="--rows:${Math.max(1, group.actions.length)}">
+    <div class="action-group">
       <h3>${esc(group.label)}</h3>
       <div class="action-grid">
         ${group.actions.map(action => `
@@ -94,6 +103,8 @@ function resetLog(runId) {
   view.logTimer = null;
   const log = $("#logView");
   log.textContent = "";
+  log.hidden = !runId;
+  $("#emptyLogs").hidden = !!runId;
   if (runId) loadLog(view.logToken);
 }
 
@@ -146,10 +157,10 @@ function renderRuns() {
     const id=active()?.id || runs.find(r=>r.status==="running")?.id || runs[0]?.id || null;
     if (view.runId!==id) resetLog(id);
   }
-  patch(select,runs.map(r=>`<option value="${esc(r.id)}">${esc(date(r.startedAt)+" · "+r.label)}</option>`).join("")||'<option value="">暂无运行记录</option>');
+  patch(select,runs.map(r=>`<option value="${esc(r.id)}">${esc(date(r.startedAt)+" · "+r.label)}</option>`).join("")||'<option value="">选择运行记录</option>');
   if (view.runId && select.value!==view.runId) select.value=view.runId;
   select.disabled=!runs.length;
-  $("#historyBtn").textContent=view.all?"返回当前工作区":"全部历史";
+  $("#historyLabel").textContent=view.all?"返回当前工作区":"全部历史";
   const run=runs.find(r=>r.id===view.runId);
   const status=runStatusText(run);
   $("#runStatus").textContent=status.text;
@@ -218,8 +229,10 @@ async function refreshState(force=false) {
     localStorage.setItem("lastWs:"+data.config.dataHome,view.workspaceId);
     if (!view.tab) view.tab=selectedWorkspace()?.managed?"tests":"logs";
     $("#version").textContent="v"+data.version;
-    $("#repoPath").textContent=data.config.islandRepo;
-    $("#dataHome").textContent=data.config.dataHome;
+    $("#repoLabel").textContent=data.config.islandRepo;
+    $("#dataLabel").textContent=data.config.dataHome;
+    $("#repoPath").title="打开 Island 仓库 · "+data.config.islandRepo;
+    $("#dataHome").title="打开数据目录 · "+data.config.dataHome;
     $("#projectInfo").textContent=!data.config.islandRepo?"独立构建版":"Island "+(data.preflight.git.version||"—")+" · 数据格式 v"+(data.preflight.schema||"?");
     $("#alert").classList.toggle("hidden",!data.recoveryError);
     $("#alert").textContent=data.recoveryError;
@@ -332,8 +345,7 @@ if (window.islandLauncher?.openShowcase) {
     event.preventDefault();
     const btn = $("#showcaseBtn");
     btn.disabled = true;
-    const label = btn.textContent;
-    btn.textContent = "打开中…";
+    $("#showcaseLabel").textContent = "打开中…";
     try {
       const result = await window.islandLauncher.openShowcase();
       if (!result?.ok) throw new Error(result?.error || "无法打开控件预览");
@@ -341,7 +353,7 @@ if (window.islandLauncher?.openShowcase) {
       toast(error?.message || String(error));
     } finally {
       btn.disabled = false;
-      btn.textContent = label;
+      $("#showcaseLabel").textContent = "Showcase";
     }
   });
 }

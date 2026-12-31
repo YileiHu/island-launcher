@@ -12,25 +12,62 @@ function patch(el,html) {
   else if (mark) el.querySelector('[data-item="'+CSS.escape(mark)+'"] select')?.focus({preventScroll:true});
   else if (key) el.querySelector('[data-key="'+CSS.escape(key)+'"]')?.focus({preventScroll:true});
 }
+function icon(name) {
+  return `<svg class="icon" aria-hidden="true"><use href="/icons.svg#${esc(name)}"/></svg>`;
+}
+const buttonIcons = {
+  dev:"play", built:"box", verify:"verify", stop:"stop", generate:"plus",
+  tests:"list", logs:"terminal", diagnosis:"activity", scenes:"history",
+  copy:"copy", new:"plus", snapshot:"plus", relocate:"folder"
+};
 function Button(key,label,style="ghost small",disabled=false,title="") {
-  return `<button type="button" class="btn ${style}" data-key="${esc(key)}" ${disabled?"disabled":""} title="${esc(title||label)}">${esc(label)}</button>`;
+  const symbol=buttonIcons[key];
+  return `<button type="button" class="btn ${style}" data-key="${esc(key)}" ${disabled?"disabled":""} title="${esc(title||label)}">${symbol?icon(symbol):""}${esc(label)}</button>`;
 }
 const scenario = () => view.data.scenarios.find(s=>s.workspaceId===view.workspaceId);
 const active = () => [view.data.dev.run,...view.data.dev.built.map(b=>b.run)].find(r=>r?.workspaceId===view.workspaceId);
 function renderSidebar() {
   const {workspaces,scenarios,activeAction}=view.data;
   $("#wsCount").textContent=workspaces.length+" 个";
-  function row(id,name,ws) {
+  function row(id,name,ws,symbol="folder") {
     const generating=activeAction?.workspaceId===id;
     const state=generating?"生成中":!ws?"未生成":ws.running?(ws.devRunning?"开发版运行中":"构建版运行中"):ws.issues.length?"需要检查":ws.managed?"已生成":ws.rootPath.split(/[\\/]/).pop();
     return `<button class="ws-item ${view.workspaceId===id?"active":""}" data-key="ws" data-ws="${esc(id)}" aria-pressed="${view.workspaceId===id}">
-      <span class="ws-name"><span class="dot ${!ws?"off":ws.running?"run":ws.issues.length?"bad":""}"></span>${esc(name)}</span>
-      <span class="ws-root">${esc(state)}</span></button>`;
+      ${icon(symbol)}
+      <span class="ws-name" title="${esc(name)}">${esc(name)}</span>
+      <span class="dot ${generating||ws?.running?"run":!ws?"off":ws.issues.length?"bad":""}"></span>
+      <span class="ws-root" title="${esc(state)}">${esc(state)}</span></button>`;
   }
   const available=scenarios.filter(s=>view.data.config.islandRepo || workspaces.some(w=>w.id===s.workspaceId));
+  const sceneIcons={empty:"file",dirty:"alert",broken:"database"};
   patch($("#wsList"),workspaces.filter(w=>!w.managed).map(w=>row(w.id,w.name,w)).join("")+
     (available.length?'<div class="sidebar-head muted small">测试场景</div>':"")+
-    available.map(s=>row(s.workspaceId,s.name,workspaces.find(w=>w.id===s.workspaceId))).join(""));
+    available.map(s=>row(s.workspaceId,s.name,workspaces.find(w=>w.id===s.workspaceId),sceneIcons[s.id])).join(""));
+}
+
+function workspaceBanner(name,description,badge="",actions="") {
+  return `<div class="vista">
+    <div class="ws-title"><h2>${esc(name)}</h2>${badge}</div>
+    <p class="ws-desc">${esc(description)}</p>
+    ${actions?`<div class="ws-actions">${actions}</div>`:""}
+  </div>`;
+}
+
+function workspaceBadge(label,tone="") {
+  return `<span class="badge ${tone}">${esc(label)}</span>`;
+}
+
+function launchBadge(ws,run,broken,devError,builtError) {
+  if (run?.diagnostic) return workspaceBadge(broken?"预期的启动错误":"数据根打开失败","warn");
+  if (run) {
+    if (Date.now()-run.startedAt<2000) return workspaceBadge("启动中","run");
+    return workspaceBadge(ws.devRunning?"开发进程运行中":"构建进程运行中","run");
+  }
+  if (ws.issues.length) return workspaceBadge("需要检查","bad");
+  if (broken) return workspaceBadge("预期数据库损坏","warn");
+  if (devError && builtError) return workspaceBadge("暂不可启动","bad");
+  if (devError) return workspaceBadge("仅构建版可用","warn");
+  return workspaceBadge("可启动","ok");
 }
 
 function renderHeader() {
@@ -38,11 +75,13 @@ function renderHeader() {
   const {dev,built,preflight,preparing,activeAction}=view.data;
   const busy=!!activeAction||preparing;
   if (!ws) {
-    if (!view.data.config.islandRepo) return patch(el,`<div class="ws-title"><h2>绑定开发工作区</h2></div>
-      <p class="ws-desc">已选择 Island.exe。请在左侧新建工作区，绑定兼容的开发数据根和独立 profile。</p>`);
-    return patch(el,meta?`<div class="ws-title"><h2>${esc(meta.name)}</h2><span class="badge">未生成</span></div>
-      <div class="ws-desc">${esc(meta.description)}</div><div class="ws-actions">${Button("generate","生成场景","primary",busy||!!meta.issue)}</div>
-      <span class="muted">${esc(meta.issue)}</span>`:"请选择一个测试场景，或在左侧新建工作区。");
+    if (!view.data.config.islandRepo) return patch(el,workspaceBanner("绑定开发工作区",
+      "已选择 Island.exe。请新建工作区，绑定兼容的开发数据根和独立 profile。"));
+    if (!meta) return patch(el,workspaceBanner("选择工作区","请选择一个测试场景，或新建工作区。"));
+    const badge=activeAction?.workspaceId===meta.workspaceId?workspaceBadge("生成中","run"):workspaceBadge("未生成");
+    return patch(el,workspaceBanner(meta.name,meta.description,badge,
+      Button("generate","生成场景","primary",busy||!!meta.issue))+
+      (meta.issue?`<div class="warning">${esc(meta.issue)}</div>`:""));
   }
   const other=dev.running&&!ws.devRunning;
   const issues=ws.issues.map(i=>i.message);
@@ -50,26 +89,28 @@ function renderHeader() {
   const devError=[...issues,...preflight.devErrors,other?"开发端口正由「"+dev.run.workspaceName+"」使用":""].filter(Boolean).join("；");
   const builtError=[...issues,...preflight.builtErrors].join("；");
   const run=active();
-  const status=run?.diagnostic?(meta?.id==="broken"?"预期的启动错误":"数据根打开失败"):run?(Date.now()-run.startedAt<2000?"启动中":ws.devRunning?"开发进程运行中":"构建进程运行中"):issues.length?"需要检查":meta?.id==="broken"?"预期数据库损坏":devError?(builtError?"暂不可启动":"仅构建版可用"):"可启动";
+  const badge=launchBadge(ws,run,meta?.id==="broken",devError,builtError);
   const trouble=run?.diagnostic?"请查看启动诊断":!run?(view.data.config.islandRepo?devError:builtError):"";
   const paths=[["root","数据根",ws.rootPath],["profile","profile",ws.profileDir]].map(([key,label,file])=>
     `<div class="path-row"><span class="label">${label}</span><span class="value" title="${esc(file)}">${esc(file)}</span>${Button("open-"+key,"打开")}</div>`).join("");
-  const coast='<svg class="coast" viewBox="0 0 216 82" fill="none" aria-hidden="true"><circle cx="152" cy="25" r="18" fill="currentColor" opacity=".14"/><path d="M14 55L40 48L61 47L82 37L103 38L129 25L163 46L184 48L207 56Z" fill="currentColor" opacity=".15"/><path d="M8 56L75 36L100 26L109 28L139 47L169 54L211 56" fill="currentColor" opacity=".24"/><path d="M11 56H208M29 60H78M92 60H140M164 60H193M52 65H111M122 65H159M78 70H125M89 35L93 11H99L103 29M92 11H100M94 10V6L96 4L98 6V10M71 40L103 29L122 44M52 21Q56 19 60 24Q63 19 68 19" stroke="currentColor"/></svg>';
+  const description=ws.rootPath.split(/[\\/]/).pop()+" · 数据格式 v"+(ws.manifest?.version??"?");
+  const hasRepo=!!view.data.config.islandRepo;
+  const actions=[
+    run?Button("stop","停止实例","danger"):hasRepo?Button("dev","启动开发","primary",locked||!!devError,devError):"",
+    run?"":Button("built","启动构建版",hasRepo?"":"primary",locked||!!builtError,builtError||built.source),
+    hasRepo?Button("verify","运行 verify","ghost",busy):"",
+    ws.issues.length?Button("relocate","重新定位","",busy||!!run):"",
+  ].join("");
   const more=el.querySelector("details")?.open && el.dataset.id===ws.id;
   el.dataset.id=ws.id;
-  patch(el,`${coast}<div class="ws-title"><h2>${esc(ws.name)}</h2>
-     <span class="badge ${run?"run":issues.length?"bad":""}">${status}</span></div>
-     <div class="ws-desc">${esc(ws.rootPath.split(/[\\/]/).pop())} · 数据格式 v${esc(ws.manifest?.version??"?")}</div>
-     <div class="ws-actions">
-      ${run?Button("stop","停止实例","danger"):(view.data.config.islandRepo?Button("dev","▷  启动开发","primary",locked||!!devError,devError):"")+Button("built","启动构建版",view.data.config.islandRepo?"":"primary",locked||!!builtError,builtError||built.source)}
-      ${view.data.config.islandRepo?Button("verify","运行 verify","ghost",busy):""}
-      ${ws.issues.length?Button("relocate","重新定位","",busy||!!run):""}
-     </div>
-     ${trouble?`<div class="warning">${esc(trouble)}</div>`:""}
-     <details ${more?"open":""}><summary>工作区详情</summary>
-       <p class="muted small">${esc(ws.description)}</p>${paths}
-       <div class="ws-actions">${!ws.issues.length?Button("relocate","重新定位","ghost small",!!run||busy):""}${Button("open-release","发布目录")}${Button("open-logs","运行日志")}${!ws.managed?Button("remove","从列表移除","ghost small",!!run||locked):""}</div>
-     </details>`);
+  patch(el,`${workspaceBanner(ws.name,description,badge,actions)}
+     <details ${more?"open":""}><summary data-key="details">工作区详情</summary>
+       <div class="ws-detail">
+         ${ws.description?`<p class="muted small">${esc(ws.description)}</p>`:""}${paths}
+         <div class="ws-actions">${!ws.issues.length?Button("relocate","重新定位","ghost small",!!run||busy):""}${Button("open-release","发布目录")}${Button("open-logs","运行日志")}${!ws.managed?Button("remove","从列表移除","ghost small",!!run||locked):""}</div>
+       </div>
+     </details>
+     ${trouble?`<div class="warning">${esc(trouble)}</div>`:""}`);
 }
 function renderDeck() {
   const {runs,reviewError,activeAction,preparing}=view.data;

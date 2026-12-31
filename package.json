@@ -1,6 +1,6 @@
 {
   "name": "island-dev-launcher",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Standalone Windows workspace, diagnostics and scenario launcher for Island",
   "repository": { "type": "git", "url": "git+https://github.com/YileiHu/island-launcher.git" },
@@ -45,6 +45,8 @@
       "target": "nsis"
     },
     "nsis": {
+      "installerIcon": "public/icon.ico",
+      "uninstallerIcon": "public/icon.ico",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "shortcutName": "Island Launcher"
